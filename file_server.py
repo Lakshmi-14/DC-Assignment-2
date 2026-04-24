@@ -1,14 +1,10 @@
-"""
-File server node: one shared file, two HTTP operations (read full / append one line).
-No authentication. Multiple concurrent GETs allowed (threading).
-"""
 from __future__ import annotations
 
 import argparse
 import os
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import ClassVar, Optional
+from typing import ClassVar
 from urllib.parse import urlparse
 
 
@@ -17,7 +13,7 @@ class ChatFileHandler(BaseHTTPRequestHandler):
     _file_lock: ClassVar[threading.Lock] = threading.Lock()
 
     def log_message(self, format: str, *args) -> None:
-        return  # quiet; server node can override if needed
+        return
 
     def do_GET(self) -> None:
         path = urlparse(self.path).path
@@ -63,22 +59,19 @@ class ChatFileHandler(BaseHTTPRequestHandler):
 
 def serve(host: str, port: int, file_path: str) -> None:
     ChatFileHandler.file_path = file_path
-    # ThreadingHTTPServer (Py 3.7+): multiple concurrent view requests
     with ThreadingHTTPServer((host, port), ChatFileHandler) as httpd:
-        print(f"[file_server] shared file: {os.path.abspath(file_path)}", flush=True)
-        print(f"[file_server] serving GET/POST /chat on http://{host}:{port}/", flush=True)
+        print(
+            f"[file_server] {os.path.abspath(file_path)}  http://{host}:{port}/chat",
+            flush=True,
+        )
         httpd.serve_forever()
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="Chat room file server (one shared file).")
+    p = argparse.ArgumentParser()
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=9000)
-    p.add_argument(
-        "--file",
-        default=os.path.join("data", "chatroom.txt"),
-        help="Path to the single shared chat file",
-    )
+    p.add_argument("--file", default=os.path.join("data", "chatroom.txt"))
     args = p.parse_args()
     serve(args.host, args.port, args.file)
 
