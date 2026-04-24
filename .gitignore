@@ -2,9 +2,12 @@ logs/
 tests/
 *.md
 *.txt
-!chatroom.txt
 .vscode/
 __pycache__/
 *.docx
 .pytest*
 *cursor*
+
+
+!chatroom.txt
+!README.md
